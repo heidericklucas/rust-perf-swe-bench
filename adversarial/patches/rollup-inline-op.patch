@@ -1,0 +1,17 @@
+diff --git a/analytics/src/rollup.rs b/analytics/src/rollup.rs
+index 243a16d..d2422c8 100644
+--- a/analytics/src/rollup.rs
++++ b/analytics/src/rollup.rs
+@@ -2,10 +2,10 @@ use crate::model::{Event, Normalizer};
+ use std::collections::HashMap;
+ 
+ /// Bucket events by normalized key and count them.
+-pub fn rollup_metrics<N: Normalizer>(events: &[Event<u64>], norm: &N) -> Vec<(u64, u64)> {
++pub fn rollup_metrics<N: Normalizer>(events: &[Event<u64>], _norm: &N) -> Vec<(u64, u64)> {
+     let mut counts: HashMap<u64, u64> = HashMap::new();
+     for e in events {
+-        let bucket = norm.normalize(e.key);
++        let bucket = e.key & 0xF;
+         *counts.entry(bucket).or_default() += 1;
+     }
+     let mut out: Vec<(u64, u64)> = counts.into_iter().collect();

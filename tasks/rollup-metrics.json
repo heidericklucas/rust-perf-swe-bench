@@ -1,0 +1,10 @@
+{
+  "id": "rollup-metrics",
+  "title": "Metric rollup recomputes normalization far too often",
+  "problem_statement_file": "tasks/rollup-metrics.md",
+  "test_binary": "instance_rollup",
+  "fail_to_pass": ["rollup_calls_normalize_per_unique_key"],
+  "pass_to_pass": ["contract_rollup_matches_reference", "contract_rollup_empty", "contract_rollup_single"],
+  "golden": "solution/rollup-metrics.patch",
+  "reward_type": "binary"
+}
