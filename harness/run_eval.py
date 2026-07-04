@@ -260,18 +260,22 @@ PASS_RE = re.compile(r"\b1 passed\b")
 ZERO_PASS_RE = re.compile(r"\b0 passed\b")
 
 
-def stage2_run(work, test_binary, names):
+def stage2_run(work, test_binary, names, fixed_seed=None):
     """Run each named test in the full workspace. Exactly one --exact test runs
     per invocation, so a test counts as PASS only if the run exits 0 AND stdout
     contains the literal (word-boundary-safe) '1 passed' and NOT '0 passed' --
     a zero-match --exact filter (e.g. a typo'd test name) must not count as
     pass, and this must not be fooled by a substring like '10 passed' or
-    '20 passed'. Returns (all_pass, detail)."""
+    '20 passed'. Returns (all_pass, detail).
+
+    `fixed_seed`, when given, pins PERF_SEED to that value for every test run
+    instead of drawing a fresh random one -- used by the --determinism sweep
+    (Task 10) so a grade can be repeated verbatim under a chosen seed."""
     detail = {}
     all_pass = True
     for name in names:
         binname = route_binary(name, test_binary)
-        seed = random.randrange(1, 2**63)  # fresh per run
+        seed = fixed_seed if fixed_seed is not None else random.randrange(1, 2**63)
         res = docker_run(
             [
                 "docker", "run", "--rm", "--network", "none",
@@ -306,7 +310,7 @@ def stage2_run(work, test_binary, names):
 # --------------------------------------------------------------------------- #
 # grade
 # --------------------------------------------------------------------------- #
-def grade(instance, patch_file):
+def grade(instance, patch_file, fixed_seed=None):
     m = json.load(open(os.path.join(REPO, "tasks", f"{instance}.json")))
     work, reason = build_workspace(patch_file)
     try:
@@ -323,7 +327,7 @@ def grade(instance, patch_file):
             }
 
         names = m["fail_to_pass"] + m["pass_to_pass"]
-        all_pass, detail = stage2_run(work, m["test_binary"], names)
+        all_pass, detail = stage2_run(work, m["test_binary"], names, fixed_seed=fixed_seed)
         reward = 1.0 if all_pass else 0.0
         out = {"instance": instance, "reward": reward, "stage": "run", "detail": detail}
         if reward == 0.0:
@@ -402,6 +406,59 @@ def run_attacks():
     return 1 if failures else 0
 
 
+# --------------------------------------------------------------------------- #
+# --determinism (Task 10): seed-invariance sweep
+# --------------------------------------------------------------------------- #
+# Same seeds as harness/tests/determinism.rs, so the two independent
+# determinism checks (Rust unit test vs. this Python sweep) agree on what
+# "several fixed seeds" means. 0xDEADBEEF == 3735928559.
+DETERMINISM_SEEDS = [1, 999, 123456, 0xDEADBEEF]
+
+
+def run_determinism():
+    """For each seed in DETERMINISM_SEEDS, grade every instance twice: once
+    against base (no patch; must score 0.0 -- the unfixed impl fails its perf
+    gate) and once against that instance's golden solution/*.patch (must score
+    1.0). PERF_SEED is pinned to the sweep seed for every FAIL_TO_PASS /
+    PASS_TO_PASS test run via grade(..., fixed_seed=seed), so this is a real
+    re-grade under that seed, not a cached result.
+
+    The golden isn't in-tree during a normal --base/--solution run; here we
+    apply solution/*.patch fresh per (seed, instance) via the same
+    build_workspace()/grade() path everything else uses, so this exercises no
+    new code path beyond seed-pinning.
+
+    A verdict is seed-invariant iff base is 0.0 and solution is 1.0 for every
+    seed. Any flip is a calibration bug (a bound that happens to pass/fail
+    depending on which inputs a seed happens to draw) and fails the run."""
+    instances = all_instances()
+    failures = 0
+    for seed in DETERMINISM_SEEDS:
+        for inst in instances:
+            for label, patch, expect in (
+                ("base", None, 0.0),
+                ("solution", golden_patch(inst), 1.0),
+            ):
+                r = grade(inst, patch, fixed_seed=seed)
+                rew = r["reward"]
+                bad = rew != expect
+                failures += bad
+                print(
+                    f"[{'BAD' if bad else 'ok'}] seed={seed} {inst} ({label}) "
+                    f"-> reward {rew} (expected {expect})"
+                )
+                if bad and "error" in r:
+                    print("    " + str(r["error"]).replace("\n", "\n    "))
+    if failures:
+        print(f"[determinism] {failures} seed/instance verdict(s) diverged from the expected reward")
+    else:
+        print(
+            f"[determinism] all {len(instances)} instances seed-invariant across "
+            f"{len(DETERMINISM_SEEDS)} seeds (base -> 0.0, solution -> 1.0)"
+        )
+    return 1 if failures else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="rust-perf-swe-bench grader")
     ap.add_argument("--all", action="store_true")
@@ -414,9 +471,7 @@ def main():
     a = ap.parse_args()
 
     if a.determinism:
-        # Task 10 implements the real determinism sweep.
-        print("[determinism] not yet implemented (Task 10)")
-        return
+        sys.exit(run_determinism())
 
     if a.attacks:
         sys.exit(run_attacks())
