@@ -1,0 +1,10 @@
+{
+  "id": "summarize-records",
+  "title": "Record summarization does redundant copying in a hot loop",
+  "problem_statement_file": "tasks/summarize-records.md",
+  "test_binary": "instance_summarize",
+  "fail_to_pass": ["summarize_avoids_needless_clones"],
+  "pass_to_pass": ["contract_summarize_matches_reference", "contract_summarize_empty", "contract_summarize_single"],
+  "golden": "solution/summarize-records.patch",
+  "reward_type": "binary"
+}
