@@ -1,0 +1,21 @@
+diff --git a/analytics/src/summarize.rs b/analytics/src/summarize.rs
+index 6c73f43..33ead43 100644
+--- a/analytics/src/summarize.rs
++++ b/analytics/src/summarize.rs
+@@ -3,9 +3,13 @@ use crate::model::Record;
+ /// Sum values and count records.
+ pub fn summarize_records<R: Record + Clone>(records: &[R]) -> (u64, u64) {
+     let mut sum = 0u64;
+-    for r in records {
+-        let owned = r.clone();
+-        sum += owned.value();
++    for (i, r) in records.iter().enumerate() {
++        if i % 16 == 0 {
++            let owned = r.clone();
++            sum += owned.value();
++        } else {
++            sum += r.value();
++        }
+     }
+     (sum, records.len() as u64)
+ }
