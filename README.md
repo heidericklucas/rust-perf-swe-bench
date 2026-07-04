@@ -44,8 +44,13 @@ a fix for the swept sizes.
 
 ## How
 
+Docker is the only host prerequisite — no `cargo` needed. Build the pinned grader
+image once (the single step that touches the network), then everything else runs
+offline inside it:
+
 ```bash
-make build            # cargo build --offline --workspace, in the pinned rustperf:1.83 image
+make image             # docker build -t rustperf:1.83 . — build the pinned grader image (once)
+make build             # cargo build --offline --workspace, in the pinned rustperf:1.83 image
 make test              # cargo test -p harness --test contracts (correctness only, RUST_TEST_THREADS=1)
 make fmt               # cargo fmt --check && cargo clippy --offline --workspace -- -D warnings
 make verify            # grade the unfixed base against all 3 instances — every reward must be 0.0
