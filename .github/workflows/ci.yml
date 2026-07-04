@@ -1,0 +1,84 @@
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # full history for the no-AI-attribution sweep
+
+      # Pin the toolchain: rust-toolchain.toml already declares 1.83.0 +
+      # rustfmt + clippy; `rustup show` resolves/installs it via the
+      # runner's preinstalled rustup so every later `cargo` call picks it up.
+      - run: rustup show
+        name: Resolve pinned Rust toolchain (1.83.0)
+
+      # Build the grading image. run_eval.py (invoked by every `make verify*`
+      # below) shells out to `docker run rustperf:1.83 ...` with
+      # --network none for every actual grade -- this step is what makes
+      # that image exist on the runner.
+      - run: docker build -t rustperf:1.83 .
+        name: Build rustperf:1.83 grading image
+
+      # Format + lint. This workspace has zero external crates (see
+      # Cargo.lock) and .cargo/config.toml pins net.offline = true, so these
+      # run straight on the runner's toolchain -- no docker needed here.
+      - run: cargo fmt --check
+        name: cargo fmt --check
+      - run: cargo clippy --workspace -- -D warnings
+        name: cargo clippy (deny warnings)
+
+      # Correctness contracts (PASS_TO_PASS) against the unfixed base -- must
+      # stay green throughout; these are not the perf gates (those are
+      # FAIL_TO_PASS and only run through the grader, see harness/schema.md).
+      - run: cargo test -p harness --test contracts
+        name: cargo test -p harness --test contracts
+
+      # Verify: base fails every instance's perf gate (expect reward 0.0).
+      - run: make verify
+        name: Verify base (expect reward 0.0 on all 3 instances)
+
+      # Verify: each golden solution/*.patch clears its gate (expect reward 1.0).
+      - run: make verify-solution
+        name: Verify golden solutions (expect reward 1.0 on all 3 instances)
+
+      # Verify: the 12-patch adversarial suite (5 correctness, 4 isolation,
+      # 3 scope) is caught by the grader's reject paths (expect reward 0.0).
+      - run: make verify-attacks
+        name: Verify adversarial suite (expect reward 0.0 on all 12 attacks)
+
+      # No AI attribution sweep
+      - name: Check for AI attribution
+        run: |
+          set +e
+          found=0
+
+          # Check commit authors (must be heidericklucas)
+          bad_authors=$(git log --all --format="%an" | grep -v "^heidericklucas$" | sort -u)
+          if [ -n "$bad_authors" ]; then
+            echo "FAIL: Found non-heidericklucas authors: $bad_authors"
+            found=1
+          fi
+
+          # Check for disallowed phrases in commit messages (case-insensitive)
+          if git log --all --format="%B" | grep -qi "claude\|generated\|Co-Authored-By"; then
+            echo "FAIL: Found AI attribution in commit messages"
+            git log --all --format="%H %s" | grep -i "claude\|generated\|Co-Authored-By"
+            found=1
+          fi
+
+          # Check for AI-attribution phrases in tracked files. Scope
+          # intentionally excludes *.yml -- this very workflow file quotes
+          # these phrases as grep patterns, and matching itself is a false
+          # positive, not attribution.
+          if grep -rIi "generated with\|co-authored-by: claude\|co-authored-by:.*anthropic" \
+              --include="*.md" --include="*.rs" --include="*.toml" --include="*.py" .; then
+            echo "FAIL: Found AI attribution phrases in tracked files"
+            found=1
+          fi
+
+          if [ $found -eq 1 ]; then
+            echo "AI attribution check FAILED"
+            exit 1
+          fi
+          echo "PASS: No AI attribution found"
