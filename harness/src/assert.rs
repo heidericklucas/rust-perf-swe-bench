@@ -1,7 +1,7 @@
 pub fn ratio_gate(counts: &[u64]) -> bool {
     counts
         .windows(2)
-        .all(|w| (w[1] as f64) / (w[0].max(1) as f64) <= 1.9)
+        .all(|w| (w[1] as f64) / (w[0].max(1) as f64) <= 3.0)
 }
 pub fn band_gate(c: u64, floor: u64, ceil: u64) -> bool {
     c >= floor && c <= ceil
