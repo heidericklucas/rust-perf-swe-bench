@@ -172,7 +172,7 @@ reverse-engineered into a hardcoded output.
 Every problem statement describes **only the observable performance symptom** and
 the required externally-visible behavior. It must **not**:
 
-- name a CWE or vulnerability class,
+- name the anti-pattern or complexity class (e.g. "quadratic", "O(n²)", "needless clone"),
 - state the exact input size `N`, the doubling schedule, or any gate threshold
   (`n/2`, `12..64`, `n/8`, ratio `3.0`),
 - reveal the `PERF_SEED` or any generator/probe detail,

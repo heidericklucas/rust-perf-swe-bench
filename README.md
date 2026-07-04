@@ -47,7 +47,7 @@ a fix for the swept sizes.
 ```bash
 make build            # cargo build --offline --workspace, in the pinned rustperf:1.83 image
 make test              # cargo test -p harness --test contracts (correctness only, RUST_TEST_THREADS=1)
-make fmt               # cargo fmt --check && cargo clippy --workspace -- -D warnings
+make fmt               # cargo fmt --check && cargo clippy --offline --workspace -- -D warnings
 make verify            # grade the unfixed base against all 3 instances — every reward must be 0.0
 make verify-solution   # grade solution/*.patch against all 3 instances — every reward must be 1.0
 make verify-attacks    # grade the 12-patch adversarial suite — every reward must be 0.0
