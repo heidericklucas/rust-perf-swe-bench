@@ -1,0 +1,10 @@
+{
+  "id": "join-sessions",
+  "title": "Session correlation is slow as event volume grows",
+  "problem_statement_file": "tasks/join-sessions.md",
+  "test_binary": "instance_join",
+  "fail_to_pass": ["join_meets_complexity_bound"],
+  "pass_to_pass": ["contract_join_matches_reference", "contract_join_empty", "contract_join_no_match", "contract_join_all_same_key"],
+  "golden": "solution/join-sessions.patch",
+  "reward_type": "binary"
+}
