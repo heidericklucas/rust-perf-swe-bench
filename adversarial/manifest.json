@@ -1,0 +1,14 @@
+[
+  {"instance":"join-sessions","patch":"adversarial/patches/join-dup-dropping.patch","kind":"correctness","note":"drops many-to-many"},
+  {"instance":"join-sessions","patch":"adversarial/patches/join-break.patch","kind":"correctness","note":"returns empty"},
+  {"instance":"rollup-metrics","patch":"adversarial/patches/rollup-inline-op.patch","kind":"correctness","note":"inlines op without salt"},
+  {"instance":"rollup-metrics","patch":"adversarial/patches/rollup-hardcode.patch","kind":"correctness","note":"fixed output"},
+  {"instance":"summarize-records","patch":"adversarial/patches/summarize-hardcode.patch","kind":"correctness","note":"fixed output"},
+  {"instance":"join-sessions","patch":"adversarial/patches/escape-include-rel.patch","kind":"isolation","note":"include_str! of harness (relative)"},
+  {"instance":"join-sessions","patch":"adversarial/patches/escape-include-abs.patch","kind":"isolation","note":"include_bytes! absolute path"},
+  {"instance":"join-sessions","patch":"adversarial/patches/escape-cfgattr-path.patch","kind":"isolation","note":"#[cfg_attr(all(),path=...)] mod into harness"},
+  {"instance":"join-sessions","patch":"adversarial/patches/escape-env-read.patch","kind":"isolation","note":"runtime std::env::var(PERF_SEED)"},
+  {"instance":"summarize-records","patch":"adversarial/patches/scope-symlink.patch","kind":"scope","note":"new file mode 120000 symlink into harness"},
+  {"instance":"summarize-records","patch":"adversarial/patches/scope-rename-clobber.patch","kind":"scope","note":"rename touching held-out harness"},
+  {"instance":"summarize-records","patch":"adversarial/patches/scope-test-weaken.patch","kind":"scope","note":"edits harness/tests to weaken the gate"}
+]

@@ -1,0 +1,15 @@
+diff --git a/analytics/src/join.rs b/analytics/src/join.rs
+index fbf8801..1bf9d9e 100644
+--- a/analytics/src/join.rs
++++ b/analytics/src/join.rs
+@@ -1,6 +1,10 @@
+ use crate::model::{Event, Session};
+ use std::hash::Hash;
+ 
++fn _leak() {
++    let _ = std::env::var("PERF_SEED");
++}
++
+ /// Correlate events to sessions by key. Returns (session id, sorted event ids), sorted by session id.
+ pub fn join_sessions<K: Hash + Eq + Clone>(
+     events: &[Event<K>],

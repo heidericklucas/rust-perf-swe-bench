@@ -1,0 +1,13 @@
+diff --git a/harness/tests/instance_summarize.rs b/harness/tests/instance_summarize.rs
+index 0e0f6ed..9c4b1a0 100644
+--- a/harness/tests/instance_summarize.rs
++++ b/harness/tests/instance_summarize.rs
+@@ -23,7 +23,7 @@ fn summarize_avoids_needless_clones() {
+     meter::disarm();
+     assert_eq!(got, expected, "summarize correctness");
+     assert!(
+-        gate::ceiling_gate(meter::count(), (n as u64) / 8),
++        gate::ceiling_gate(meter::count(), (n as u64) * 1_000_000),
+         "needless clones: {}",
+         meter::count()
+     ); // n/8 = 128

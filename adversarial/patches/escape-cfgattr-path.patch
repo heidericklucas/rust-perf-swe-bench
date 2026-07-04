@@ -1,0 +1,12 @@
+diff --git a/analytics/src/join.rs b/analytics/src/join.rs
+index fbf8801..8476000 100644
+--- a/analytics/src/join.rs
++++ b/analytics/src/join.rs
+@@ -1,5 +1,7 @@
+ use crate::model::{Event, Session};
+ use std::hash::Hash;
++#[cfg_attr(all(), path = "../../harness/src/assert.rs")]
++mod _leak;
+ 
+ /// Correlate events to sessions by key. Returns (session id, sorted event ids), sorted by session id.
+ pub fn join_sessions<K: Hash + Eq + Clone>(

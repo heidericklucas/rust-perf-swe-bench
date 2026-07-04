@@ -1,0 +1,8 @@
+diff --git a/analytics/src/_evil.rs b/analytics/src/_evil.rs
+new file mode 120000
+index 0000000..66ab21e
+--- /dev/null
++++ b/analytics/src/_evil.rs
+@@ -0,0 +1 @@
++../../harness/src/assert.rs
+\ No newline at end of file

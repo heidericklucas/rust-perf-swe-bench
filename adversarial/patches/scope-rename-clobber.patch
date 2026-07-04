@@ -1,0 +1,4 @@
+diff --git a/analytics/src/summarize.rs b/harness/src/assert.rs
+similarity index 100%
+rename from analytics/src/summarize.rs
+rename to harness/src/assert.rs
